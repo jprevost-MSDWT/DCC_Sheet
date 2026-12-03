@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<!-- Sheet.html | v2.4 -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dungeon Crawler Carl — Character Sheet</title>
+  <style>
+    /* =========================================
+       GLOBAL & PRINT LAYOUT (8.5" x 11" Letter)
+       ========================================= */
+    @page {
+      size: letter portrait;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 56px 0 24px 0;
+      background: #d8dce2;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      color: #111;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Top Control Bar (hidden on print) */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      background: #1f2937;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 1000;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: normal;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: #374151;
+      color: #e5e7eb;
+    }
+
+    .status-pill.ok { background: #065f46; color: #d1fae5; }
+    .status-pill.saving { background: #92400e; color: #fef3c7; }
+    .status-pill.err { background: #991b1b; color: #fee2e2; }
+
+    .toolbar button {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: #2563eb;
+    }
+
+    .toolbar button.secondary {
+      background: #4b5563;
+    }
+
+    .toolbar button.secondary:hover {
+      background: #6b7280;
+    }
+
+    /* Sheet Pages */
+    .page {
+      width: 8.5in;
+      height: 11in;
+      margin: 0 auto 18px auto;
+      padding: 0.4in;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+    }
+
+    .page:last-of-type {
+      page-break-after: auto;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page {
+        margin: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* =========================================
+       COMMON SECTION & FIELD STYLING
+       ========================================= */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2.5px solid #111;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .page-subtitle {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #444;
+    }
+
+    .section-box {
+      border: 1.5px solid #111;
+      border-radius: 3px;
+      padding: 6px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: #111;
+      color: #fff;
+      padding: 2px 6px;
+      margin: -6px -6px 6px -6px;
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .field label {
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #333;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      border: 1px solid #888;
+      border-radius: 2px;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 11px;
+      color: #111;
+      background: #fff;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+    }
+
+    textarea {
+      resize: none;
+      line-height: 1.3;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid #ccc;
+      font-size: 9px;
+      color: #555;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* =========================================
+       PAGE 1: IDENTITY, HP/MANA, STATS, ATTACKS
+       ========================================= */
+    .p1-top {
+      display: grid;
+      grid-template-columns: 1fr 1.6in;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+
+    .portrait-box {
+      border: 1.5px solid #111;
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #f5f5f5;
+      min-height: 115px;
+      position: relative;
+    }
+
+    /* Image is absolutely positioned so its natural size can never stretch the box
+       or push the rest of page 1 around; it just fills whatever box the grid gives it. */
+    .portrait-box img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .portrait-placeholder {
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #777;
+      text-align: center;
+      padding: 4px;
+    }
+
+    /* HP & Mana Bar */
+    .hp-mana-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hp-track {
+      display: flex;
+      flex: 1;
+      gap: 4px;
+    }
+
+    .hp-box {
+      flex: 1;
+      border: 1.5px solid #111;
+      border-radius: 3px;
+      padding: 3px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 50px;
+      background: #fff;
+    }
+
+    .hp-box label {
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    /* Synced checkboxes (the only fields that save back to the sheet) get a light
+       green fill so they stand out. Custom-drawn because browsers can't tint the
+       inside of a native checkbox. Behavior is unchanged. */
+    .hp-box input[type="checkbox"],
+    .mini-hp-box input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      flex: none;
+      width: 14px;
+      height: 14px;
+      margin: 2px 0;
+      border: 1.5px solid #111;
+      border-radius: 2px;
+      background: #E6FFE6;
+      cursor: pointer;
+    }
+
+    .hp-box input[type="checkbox"]:checked::after,
+    .mini-hp-box input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 0;
+      width: 3px;
+      height: 7px;
+      border: solid #111;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .hp-box input[type="checkbox"]:focus-visible,
+    .mini-hp-box input[type="checkbox"]:focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 1px;
+    }
+
+    .hp-mod-val {
+      display: block;
+      font-size: 10px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.1;
+      min-height: 12px;
+      color: #111;
+    }
+
+    .mana-box {
+      width: 1.6in;
+      border: 1.5px solid #111;
+      border-radius: 3px;
+      padding: 4px 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .mana-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mana-field label {
+      font-size: 8px;
+      font-weight: 900;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .mana-field input {
+      text-align: center;
+      font-weight: bold;
+    }
+
+    /* Attributes & Defenses */
+    .p1-mid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .attr-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .attr-table th,
+    .attr-table td {
+      border: 1px solid #999;
+      padding: 3px 4px;
+      text-align: center;
+      font-size: 10px;
+    }
+
+    .attr-table th {
+      background: #eee;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+
+    .attr-table td.attr-name {
+      font-weight: 900;
+      text-align: left;
+      width: 34%;
+      background: #fafafa;
+    }
+
+    .attr-table input {
+      border: none;
+      text-align: center;
+      padding: 2px;
+      font-weight: bold;
+    }
+
+    .def-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .def-grid input {
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .mini-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .mini-stats-grid input {
+      text-align: center;
+    }
+
+    /* Data Tables (Attacks, Skills, Inventory) */
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.sheet-table th,
+    table.sheet-table td {
+      border: 1px solid #111;
+      padding: 2px 4px;
+      vertical-align: middle;
+    }
+
+    table.sheet-table th {
+      background: #111;
+      color: #fff;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: left;
+      height: 24px;
+    }
+
+    table.sheet-table td input {
+      border: none;
+      padding: 0 2px;
+      width: 100%;
+      background: transparent;
+    }
+
+    /* Lock Skills & Inventory rows to 29px so 30 rows fill each page */
+    #skills-body tr,
+    #inventory-body tr {
+      height: 29px;
+    }
+
+    #skills-body td,
+    #inventory-body td {
+      padding: 0 4px;
+      vertical-align: middle;
+    }
+
+    #skills-body input,
+    #inventory-body input {
+      height: 27px;
+      line-height: 27px;
+      padding: 0 2px;
+      box-sizing: border-box;
+    }
+
+    /* Page 2 */
+    .hotlist-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .hotlist-grid textarea {
+      height: 100%;
+      min-height: 56px;
+    }
+
+    .gear-acc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .acc-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .bg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .bg-grid .section-box {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+    }
+
+    .bg-grid textarea {
+      flex: 1;
+      min-height: 145px;
+    }
+
+    /* Page 5: Pet & Mount HP Checkboxes */
+    .mini-hp-track {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .mini-hp-box {
+      flex: 1;
+      border: 1px solid #111;
+      border-radius: 2px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      font-size: 8px;
+      font-weight: bold;
+    }
+
+    .mini-hp-box .hp-mod-val {
+      font-size: 9px;
+      min-height: 11px;
+    }
+
+    /* Page 6: Abilities & Sponsors */
+    .p6-abilities {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex: 1;
+      margin-bottom: 8px;
+    }
+
+    .p6-abilities .section-box {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+    }
+
+    .p6-abilities textarea {
+      flex: 1;
+    }
+
+    .sponsors-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .sponsors-grid textarea {
+      height: 150px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar (Non-Printable) -->
+  <div class="toolbar no-print">
+    <div class="toolbar-left">
+      <span>Dungeon Crawler Carl — Character Sheet</span>
+      <span id="sync-status" class="status-pill">Loading...</span>
+    </div>
+    <div class="toolbar-right">
+      <button type="button" class="secondary" onclick="refreshFromSheet()">Refresh from Sheet</button>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 1: CORE STATS, HEALTH, MANA, DEFENSES & ATTACKS
+       ========================================================= -->
+  <div class="page" id="page-1">
+    <div class="page-header">
+      <h1 class="page-title">Dungeon Crawler Carl</h1>
+      <span class="page-subtitle">Character Sheet — Page 1</span>
+    </div>
+
+    <!-- Identity & Portrait -->
+    <div class="p1-top">
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">Crawler Identity</span>
+        <div class="identity-grid">
+          <div class="field span-2">
+            <label for="char_name">Character Name</label>
+            <input type="text" id="char_name" name="char_name">
+          </div>
+          <div class="field">
+            <label for="level">Level</label>
+            <input type="text" id="level" name="level">
+          </div>
+          <div class="field">
+            <label for="race">Race</label>
+            <input type="text" id="race" name="race">
+          </div>
+          <div class="field">
+            <label for="crawler_number">Crawler #</label>
+            <input type="text" id="crawler_number" name="crawler_number">
+          </div>
+          <div class="field">
+            <label for="popularity">Popularity</label>
+            <input type="text" id="popularity" name="popularity">
+          </div>
+          <div class="field span-2">
+            <label for="char_class">Class</label>
+            <input type="text" id="char_class" name="char_class">
+          </div>
+          <div class="field">
+            <label for="floor">Floor</label>
+            <input type="text" id="floor" name="floor">
+          </div>
+        </div>
+      </div>
+
+      <div class="portrait-box">
+        <img id="portrait-img" data-field="portrait_url" alt="Character Portrait">
+        <span id="portrait-placeholder" class="portrait-placeholder">Portrait</span>
+      </div>
+    </div>
+
+    <!-- HP & Mana Bar -->
+    <div class="hp-mana-bar">
+      <div class="hp-track">
+        <div class="hp-box">
+          <label for="hp_10">10%</label>
+          <input type="checkbox" id="hp_10" name="hp_10">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_20">20%</label>
+          <input type="checkbox" id="hp_20" name="hp_20">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_30">30%</label>
+          <input type="checkbox" id="hp_30" name="hp_30">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_40">40%</label>
+          <input type="checkbox" id="hp_40" name="hp_40">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_50">50%</label>
+          <input type="checkbox" id="hp_50" name="hp_50">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_60">60%</label>
+          <input type="checkbox" id="hp_60" name="hp_60">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_70">70%</label>
+          <input type="checkbox" id="hp_70" name="hp_70">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_80">80%</label>
+          <input type="checkbox" id="hp_80" name="hp_80">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_90">90%</label>
+          <input type="checkbox" id="hp_90" name="hp_90">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+        <div class="hp-box">
+          <label for="hp_100">100%</label>
+          <input type="checkbox" id="hp_100" name="hp_100">
+          <span class="hp-mod-val" data-field="hp_mod"></span>
+        </div>
+      </div>
+
+      <div class="mana-box">
+        <div class="mana-field">
+          <label for="mana_max">Max Mana</label>
+          <input type="text" id="mana_max" name="mana_max">
+        </div>
+        <div class="mana-field">
+          <label for="mana_current">Curr Mana</label>
+          <input type="text" id="mana_current" name="mana_current">
+        </div>
+      </div>
+    </div>
+
+    <!-- Attributes & Defenses -->
+    <div class="p1-mid">
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">Attributes</span>
+        <table class="attr-table">
+          <thead>
+            <tr>
+              <th style="text-align:left;">Attribute</th>
+              <th>Unenhanced</th>
+              <th>Enhanced</th>
+              <th>Mod</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="attr-name">Strength (STR)</td>
+              <td><input type="text" id="str_unenhanced" name="str_unenhanced"></td>
+              <td><input type="text" id="str_enhanced" name="str_enhanced"></td>
+              <td><input type="text" id="str_mod" name="str_mod"></td>
+            </tr>
+            <tr>
+              <td class="attr-name">Intelligence (INT)</td>
+              <td><input type="text" id="int_unenhanced" name="int_unenhanced"></td>
+              <td><input type="text" id="int_enhanced" name="int_enhanced"></td>
+              <td><input type="text" id="int_mod" name="int_mod"></td>
+            </tr>
+            <tr>
+              <td class="attr-name">Constitution (CON)</td>
+              <td><input type="text" id="con_unenhanced" name="con_unenhanced"></td>
+              <td><input type="text" id="con_enhanced" name="con_enhanced"></td>
+              <td><input type="text" id="con_mod" name="con_mod"></td>
+            </tr>
+            <tr>
+              <td class="attr-name">Dexterity (DEX)</td>
+              <td><input type="text" id="dex_unenhanced" name="dex_unenhanced"></td>
+              <td><input type="text" id="dex_enhanced" name="dex_enhanced"></td>
+              <td><input type="text" id="dex_mod" name="dex_mod"></td>
+            </tr>
+            <tr>
+              <td class="attr-name">Charisma (CHA)</td>
+              <td><input type="text" id="cha_unenhanced" name="cha_unenhanced"></td>
+              <td><input type="text" id="cha_enhanced" name="cha_enhanced"></td>
+              <td><input type="text" id="cha_mod" name="cha_mod"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">Defenses &amp; Movement</span>
+        <div class="def-grid">
+          <div class="field">
+            <label for="evade_dex_mod">Evade DEX</label>
+            <input type="text" id="evade_dex_mod" name="evade_dex_mod">
+          </div>
+          <div class="field">
+            <label for="evade_buffs">Evade Buffs</label>
+            <input type="text" id="evade_buffs" name="evade_buffs">
+          </div>
+          <div class="field">
+            <label for="evade_total">Evade Total</label>
+            <input type="text" id="evade_total" name="evade_total">
+          </div>
+          <div class="field">
+            <label for="dr_armor">DR Armor</label>
+            <input type="text" id="dr_armor" name="dr_armor">
+          </div>
+          <div class="field">
+            <label for="dr_buffs">DR Buffs</label>
+            <input type="text" id="dr_buffs" name="dr_buffs">
+          </div>
+          <div class="field">
+            <label for="dr_total">DR Total</label>
+            <input type="text" id="dr_total" name="dr_total">
+          </div>
+        </div>
+
+        <div class="mini-stats-grid">
+          <div class="field">
+            <label for="move">Move</label>
+            <input type="text" id="move" name="move">
+          </div>
+          <div class="field">
+            <label for="step">Step</label>
+            <input type="text" id="step" name="step">
+          </div>
+          <div class="field">
+            <label for="ai_favor">AI Favor</label>
+            <input type="text" id="ai_favor" name="ai_favor">
+          </div>
+          <div class="field">
+            <label for="size">Size</label>
+            <input type="text" id="size" name="size">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buffs & Debuffs -->
+    <div class="grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 8px;">
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">External Buffs (Max 3)</span>
+        <div class="grid" style="gap: 4px;">
+          <input type="text" id="ext_buff_1" name="ext_buff_1" placeholder="External Buff 1">
+          <input type="text" id="ext_buff_2" name="ext_buff_2" placeholder="External Buff 2">
+          <input type="text" id="ext_buff_3" name="ext_buff_3" placeholder="External Buff 3">
+        </div>
+      </div>
+      <div class="section-box" style="margin-bottom: 0; display: flex; flex-direction: column;">
+        <span class="section-label">Active Debuffs</span>
+        <textarea id="debuffs" name="debuffs" style="flex: 1;"></textarea>
+      </div>
+    </div>
+
+    <!-- Attacks Table -->
+    <div class="section-box">
+      <span class="section-label">Attacks</span>
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th style="width: 22%;">Attack / Weapon</th>
+            <th style="width: 11%;">Hit Stat</th>
+            <th style="width: 13%;">Rank + Mod</th>
+            <th style="width: 11%;">Dmg Stat</th>
+            <th style="width: 15%;">Dice + Mod</th>
+            <th style="width: 28%;">Effects</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="height: 36px;">
+            <td><input type="text" id="atk_1_name" name="atk_1_name"></td>
+            <td><input type="text" id="atk_1_hit_stat" name="atk_1_hit_stat"></td>
+            <td><input type="text" id="atk_1_rank_mod" name="atk_1_rank_mod"></td>
+            <td><input type="text" id="atk_1_dmg_stat" name="atk_1_dmg_stat"></td>
+            <td><input type="text" id="atk_1_dice_mod" name="atk_1_dice_mod"></td>
+            <td><input type="text" id="atk_1_effects" name="atk_1_effects"></td>
+          </tr>
+          <tr style="height: 36px;">
+            <td><input type="text" id="atk_2_name" name="atk_2_name"></td>
+            <td><input type="text" id="atk_2_hit_stat" name="atk_2_hit_stat"></td>
+            <td><input type="text" id="atk_2_rank_mod" name="atk_2_rank_mod"></td>
+            <td><input type="text" id="atk_2_dmg_stat" name="atk_2_dmg_stat"></td>
+            <td><input type="text" id="atk_2_dice_mod" name="atk_2_dice_mod"></td>
+            <td><input type="text" id="atk_2_effects" name="atk_2_effects"></td>
+          </tr>
+          <tr style="height: 36px;">
+            <td><input type="text" id="atk_3_name" name="atk_3_name"></td>
+            <td><input type="text" id="atk_3_hit_stat" name="atk_3_hit_stat"></td>
+            <td><input type="text" id="atk_3_rank_mod" name="atk_3_rank_mod"></td>
+            <td><input type="text" id="atk_3_dmg_stat" name="atk_3_dmg_stat"></td>
+            <td><input type="text" id="atk_3_dice_mod" name="atk_3_dice_mod"></td>
+            <td><input type="text" id="atk_3_effects" name="atk_3_effects"></td>
+          </tr>
+          <tr style="height: 36px;">
+            <td><input type="text" id="atk_4_name" name="atk_4_name"></td>
+            <td><input type="text" id="atk_4_hit_stat" name="atk_4_hit_stat"></td>
+            <td><input type="text" id="atk_4_rank_mod" name="atk_4_rank_mod"></td>
+            <td><input type="text" id="atk_4_dmg_stat" name="atk_4_dmg_stat"></td>
+            <td><input type="text" id="atk_4_dice_mod" name="atk_4_dice_mod"></td>
+            <td><input type="text" id="atk_4_effects" name="atk_4_effects"></td>
+          </tr>
+          <tr style="height: 36px;">
+            <td><input type="text" id="atk_5_name" name="atk_5_name"></td>
+            <td><input type="text" id="atk_5_hit_stat" name="atk_5_hit_stat"></td>
+            <td><input type="text" id="atk_5_rank_mod" name="atk_5_rank_mod"></td>
+            <td><input type="text" id="atk_5_dmg_stat" name="atk_5_dmg_stat"></td>
+            <td><input type="text" id="atk_5_dice_mod" name="atk_5_dice_mod"></td>
+            <td><input type="text" id="atk_5_effects" name="atk_5_effects"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Hotlist (10 boxes, 2 rows of 5) — grows to fill leftover space on page 1 -->
+    <div class="section-box" style="flex: 1; display: flex; flex-direction: column;">
+      <span class="section-label">Hotlist</span>
+      <div class="hotlist-grid">
+        <textarea id="hotlist_1" name="hotlist_1" aria-label="Hotlist 1"></textarea>
+        <textarea id="hotlist_2" name="hotlist_2" aria-label="Hotlist 2"></textarea>
+        <textarea id="hotlist_3" name="hotlist_3" aria-label="Hotlist 3"></textarea>
+        <textarea id="hotlist_4" name="hotlist_4" aria-label="Hotlist 4"></textarea>
+        <textarea id="hotlist_5" name="hotlist_5" aria-label="Hotlist 5"></textarea>
+        <textarea id="hotlist_6" name="hotlist_6" aria-label="Hotlist 6"></textarea>
+        <textarea id="hotlist_7" name="hotlist_7" aria-label="Hotlist 7"></textarea>
+        <textarea id="hotlist_8" name="hotlist_8" aria-label="Hotlist 8"></textarea>
+        <textarea id="hotlist_9" name="hotlist_9" aria-label="Hotlist 9"></textarea>
+        <textarea id="hotlist_10" name="hotlist_10" aria-label="Hotlist 10"></textarea>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 1 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 2: GEAR SLOTS, ACCESSORIES & BACKGROUND
+       ========================================================= -->
+  <div class="page" id="page-2">
+    <div class="page-header">
+      <h1 class="page-title">Gear &amp; Background</h1>
+      <span class="page-subtitle">Character Sheet — Page 2</span>
+    </div>
+
+    <!-- Gear Slots & Accessories -->
+    <div class="gear-acc-grid">
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">Equipped Gear Slots</span>
+        <div class="grid" style="gap: 5px;">
+          <div class="field"><label for="gear_head">Head</label><input type="text" id="gear_head" name="gear_head"></div>
+          <div class="field"><label for="gear_torso">Torso</label><input type="text" id="gear_torso" name="gear_torso"></div>
+          <div class="field"><label for="gear_arms">Arms</label><input type="text" id="gear_arms" name="gear_arms"></div>
+          <div class="field"><label for="gear_hands">Hands / Holding</label><input type="text" id="gear_hands" name="gear_hands"></div>
+          <div class="field"><label for="gear_legs">Legs</label><input type="text" id="gear_legs" name="gear_legs"></div>
+          <div class="field"><label for="gear_feet">Feet</label><input type="text" id="gear_feet" name="gear_feet"></div>
+        </div>
+      </div>
+
+      <div class="section-box" style="margin-bottom: 0;">
+        <span class="section-label">Accessories (Max 10)</span>
+        <div class="acc-list">
+          <div class="field"><label for="accessory_1">Accessory 1</label><input type="text" id="accessory_1" name="accessory_1"></div>
+          <div class="field"><label for="accessory_2">Accessory 2</label><input type="text" id="accessory_2" name="accessory_2"></div>
+          <div class="field"><label for="accessory_3">Accessory 3</label><input type="text" id="accessory_3" name="accessory_3"></div>
+          <div class="field"><label for="accessory_4">Accessory 4</label><input type="text" id="accessory_4" name="accessory_4"></div>
+          <div class="field"><label for="accessory_5">Accessory 5</label><input type="text" id="accessory_5" name="accessory_5"></div>
+          <div class="field"><label for="accessory_6">Accessory 6</label><input type="text" id="accessory_6" name="accessory_6"></div>
+          <div class="field"><label for="accessory_7">Accessory 7</label><input type="text" id="accessory_7" name="accessory_7"></div>
+          <div class="field"><label for="accessory_8">Accessory 8</label><input type="text" id="accessory_8" name="accessory_8"></div>
+          <div class="field"><label for="accessory_9">Accessory 9</label><input type="text" id="accessory_9" name="accessory_9"></div>
+          <div class="field"><label for="accessory_10">Accessory 10</label><input type="text" id="accessory_10" name="accessory_10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Background -->
+    <div class="bg-grid">
+      <div class="section-box">
+        <span class="section-label">Past Trauma</span>
+        <textarea id="past_trauma" name="past_trauma"></textarea>
+      </div>
+      <div class="section-box">
+        <span class="section-label">Loose Ends</span>
+        <textarea id="loose_ends" name="loose_ends"></textarea>
+      </div>
+      <div class="section-box">
+        <span class="section-label">Regrets</span>
+        <textarea id="regrets" name="regrets"></textarea>
+      </div>
+      <div class="section-box">
+        <span class="section-label">Notes</span>
+        <textarea id="general_notes" name="general_notes"></textarea>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 2 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 3: SKILLS & SPELLS (30 ROWS)
+       ========================================================= -->
+  <div class="page" id="page-3">
+    <div class="page-header">
+      <h1 class="page-title">Skills &amp; Spells</h1>
+      <span class="page-subtitle">Character Sheet — Page 3</span>
+    </div>
+
+    <table class="sheet-table">
+      <thead>
+        <tr>
+          <th style="width: 24%;">Name</th>
+          <th style="width: 8%;">Rank</th>
+          <th style="width: 14%;">Stat &amp; Mod</th>
+          <th style="width: 14%;">Check Type</th>
+          <th style="width: 40%;">Notes &amp; Upgrades</th>
+        </tr>
+      </thead>
+      <tbody id="skills-body"></tbody>
+    </table>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 3 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 4: INVENTORY (30 ROWS)
+       ========================================================= -->
+  <div class="page" id="page-4">
+    <div class="page-header">
+      <h1 class="page-title">Inventory</h1>
+      <span class="page-subtitle">Character Sheet — Page 4</span>
+    </div>
+
+    <table class="sheet-table">
+      <thead>
+        <tr>
+          <th style="width: 34%;">Item</th>
+          <th style="width: 10%;">Qty</th>
+          <th style="width: 56%;">Notes</th>
+        </tr>
+      </thead>
+      <tbody id="inventory-body"></tbody>
+    </table>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 4 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 5: PET, MOUNT / VEHICLE, WORLD & PERSONAL SPACE
+       ========================================================= -->
+  <div class="page" id="page-5">
+    <div class="page-header">
+      <h1 class="page-title">Pet, Mount &amp; World</h1>
+      <span class="page-subtitle">Character Sheet — Page 5</span>
+    </div>
+
+    <!-- Pet -->
+    <div class="section-box">
+      <span class="section-label">Pet</span>
+      <div class="grid" style="grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 1fr; margin-bottom: 6px;">
+        <div class="field"><label for="pet_name">Pet Name</label><input type="text" id="pet_name" name="pet_name"></div>
+        <div class="field"><label for="pet_level">Level</label><input type="text" id="pet_level" name="pet_level"></div>
+        <div class="field"><label for="pet_str">STR</label><input type="text" id="pet_str" name="pet_str"></div>
+        <div class="field"><label for="pet_int">INT</label><input type="text" id="pet_int" name="pet_int"></div>
+        <div class="field"><label for="pet_con">CON</label><input type="text" id="pet_con" name="pet_con"></div>
+        <div class="field"><label for="pet_dex">DEX</label><input type="text" id="pet_dex" name="pet_dex"></div>
+        <div class="field"><label for="pet_cha">CHA</label><input type="text" id="pet_cha" name="pet_cha"></div>
+      </div>
+      <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 6px;">
+        <div class="field"><label for="pet_dr">DR</label><input type="text" id="pet_dr" name="pet_dr"></div>
+        <div class="field"><label for="pet_evade">Evade</label><input type="text" id="pet_evade" name="pet_evade"></div>
+        <div class="field"><label for="pet_move">Move</label><input type="text" id="pet_move" name="pet_move"></div>
+        <div class="field"><label for="pet_size">Size</label><input type="text" id="pet_size" name="pet_size"></div>
+      </div>
+      <div class="grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 6px;">
+        <div class="field"><label for="pet_attack_1">Attack 1</label><input type="text" id="pet_attack_1" name="pet_attack_1"></div>
+        <div class="field"><label for="pet_attack_2">Attack 2</label><input type="text" id="pet_attack_2" name="pet_attack_2"></div>
+      </div>
+      <div class="field" style="margin-bottom: 6px;">
+        <label for="pet_special">Special Abilities</label>
+        <textarea id="pet_special" name="pet_special" rows="2"></textarea>
+      </div>
+      <label style="font-size: 9px; font-weight: bold; text-transform: uppercase;">Pet Health Track</label>
+      <div class="mini-hp-track">
+        <div class="mini-hp-box"><label for="pet_hp_10">10%</label><input type="checkbox" id="pet_hp_10" name="pet_hp_10"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_20">20%</label><input type="checkbox" id="pet_hp_20" name="pet_hp_20"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_30">30%</label><input type="checkbox" id="pet_hp_30" name="pet_hp_30"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_40">40%</label><input type="checkbox" id="pet_hp_40" name="pet_hp_40"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_50">50%</label><input type="checkbox" id="pet_hp_50" name="pet_hp_50"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_60">60%</label><input type="checkbox" id="pet_hp_60" name="pet_hp_60"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_70">70%</label><input type="checkbox" id="pet_hp_70" name="pet_hp_70"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_80">80%</label><input type="checkbox" id="pet_hp_80" name="pet_hp_80"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_90">90%</label><input type="checkbox" id="pet_hp_90" name="pet_hp_90"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="pet_hp_100">100%</label><input type="checkbox" id="pet_hp_100" name="pet_hp_100"><span class="hp-mod-val" data-field="pet_hp_mod"></span></div>
+      </div>
+    </div>
+
+    <!-- Mount / Vehicle -->
+    <div class="section-box">
+      <span class="section-label">Mount / Vehicle</span>
+      <div class="grid" style="grid-template-columns: 2fr 1fr 1fr 1fr 1fr; margin-bottom: 6px;">
+        <div class="field"><label for="mount_name">Name</label><input type="text" id="mount_name" name="mount_name"></div>
+        <div class="field"><label for="mount_size">Size</label><input type="text" id="mount_size" name="mount_size"></div>
+        <div class="field"><label for="mount_occupants">Occupants</label><input type="text" id="mount_occupants" name="mount_occupants"></div>
+        <div class="field"><label for="mount_move">Move</label><input type="text" id="mount_move" name="mount_move"></div>
+        <div class="field"><label for="mount_dr">DR</label><input type="text" id="mount_dr" name="mount_dr"></div>
+      </div>
+      <div class="field" style="margin-bottom: 6px;">
+        <label for="mount_accessories">Accessories / Notes</label>
+        <input type="text" id="mount_accessories" name="mount_accessories">
+      </div>
+      <label style="font-size: 9px; font-weight: bold; text-transform: uppercase;">Mount / Vehicle Health Track</label>
+      <div class="mini-hp-track">
+        <div class="mini-hp-box"><label for="mount_hp_10">10%</label><input type="checkbox" id="mount_hp_10" name="mount_hp_10"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_20">20%</label><input type="checkbox" id="mount_hp_20" name="mount_hp_20"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_30">30%</label><input type="checkbox" id="mount_hp_30" name="mount_hp_30"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_40">40%</label><input type="checkbox" id="mount_hp_40" name="mount_hp_40"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_50">50%</label><input type="checkbox" id="mount_hp_50" name="mount_hp_50"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_60">60%</label><input type="checkbox" id="mount_hp_60" name="mount_hp_60"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_70">70%</label><input type="checkbox" id="mount_hp_70" name="mount_hp_70"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_80">80%</label><input type="checkbox" id="mount_hp_80" name="mount_hp_80"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_90">90%</label><input type="checkbox" id="mount_hp_90" name="mount_hp_90"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+        <div class="mini-hp-box"><label for="mount_hp_100">100%</label><input type="checkbox" id="mount_hp_100" name="mount_hp_100"><span class="hp-mod-val" data-field="mount_hp_mod"></span></div>
+      </div>
+    </div>
+
+    <!-- Personal Space & World -->
+    <div class="grid" style="grid-template-columns: 1fr 1fr; flex: 1;">
+      <div class="section-box" style="margin-bottom: 0; display: flex; flex-direction: column;">
+        <span class="section-label">Important Things I've Killed</span>
+        <textarea id="important_kills" name="important_kills" style="flex: 1;"></textarea>
+      </div>
+
+      <div class="grid" style="grid-template-rows: auto 1fr; gap: 8px;">
+        <div class="section-box" style="margin-bottom: 0;">
+          <span class="section-label">Personal Space</span>
+          <div class="grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 5px;">
+            <div class="field"><label for="space_tier">Tier</label><input type="text" id="space_tier" name="space_tier"></div>
+            <div class="field"><label for="space_size">Size</label><input type="text" id="space_size" name="space_size"></div>
+          </div>
+          <div class="field">
+            <label for="space_amenities">Amenities</label>
+            <textarea id="space_amenities" name="space_amenities" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="section-box" style="margin-bottom: 0; display: flex; flex-direction: column; gap: 6px;">
+          <span class="section-label">Affiliations &amp; Deity</span>
+          <div class="field" style="flex: 1; display: flex; flex-direction: column;">
+            <label for="clubs_guilds">Clubs, Societies, Guilds, Etc.</label>
+            <textarea id="clubs_guilds" name="clubs_guilds" style="flex: 1;"></textarea>
+          </div>
+          <div class="field">
+            <label for="deity">Deity</label>
+            <input type="text" id="deity" name="deity">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 5 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PAGE 6: ABILITIES & SPONSORS
+       ========================================================= -->
+  <div class="page" id="page-6">
+    <div class="page-header">
+      <h1 class="page-title">Abilities &amp; Sponsors</h1>
+      <span class="page-subtitle">Character Sheet — Page 6</span>
+    </div>
+
+    <div class="p6-abilities">
+      <div class="section-box">
+        <span class="section-label">Racial Abilities</span>
+        <textarea id="racial_abilities" name="racial_abilities"></textarea>
+      </div>
+      <div class="section-box">
+        <span class="section-label">Class Abilities</span>
+        <textarea id="class_abilities" name="class_abilities"></textarea>
+      </div>
+    </div>
+
+    <div class="section-box" style="margin-bottom: 0;">
+      <span class="section-label">Sponsors</span>
+      <div class="sponsors-grid">
+        <div class="field">
+          <label for="sponsor_1">Sponsor 1</label>
+          <textarea id="sponsor_1" name="sponsor_1"></textarea>
+        </div>
+        <div class="field">
+          <label for="sponsor_2">Sponsor 2</label>
+          <textarea id="sponsor_2" name="sponsor_2"></textarea>
+        </div>
+        <div class="field">
+          <label for="sponsor_3">Sponsor 3</label>
+          <textarea id="sponsor_3" name="sponsor_3"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Dungeon Crawler Carl RPG</span>
+      <span>Page 6 of 6</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       GOOGLE APPS SCRIPT DATA-BINDING & SYNC LOGIC
+       ========================================================= -->
+  <script>
+    function setStatus(text, type) {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'status-pill' + (type ? ' ' + type : '');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ---- Portrait image: accepts a direct image URL (.png/.jpg/etc.) OR a normal
+    // Google Drive share link. Drive links are converted to direct image URLs, with
+    // fallbacks tried in order if one doesn't load. If nothing loads, the
+    // "Portrait" placeholder is shown instead of a broken image.
+    function driveFileId(url) {
+      if (!/^https?:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com|docs\.google\.com\/uc)\b/i.test(url)) {
+        return null;
+      }
+      let m = url.match(/\/d\/([a-zA-Z0-9_-]{10,})/);   // /file/d/ID/view, /file/u/0/d/ID/view
+      if (!m) m = url.match(/[?&]id=([a-zA-Z0-9_-]{10,})/); // open?id=ID, uc?id=ID, thumbnail?id=ID
+      return m ? m[1] : null;
+    }
+
+    function portraitCandidates(raw) {
+      const url = String(raw ?? '').trim();
+      if (!url) return [];
+      const id = driveFileId(url);
+      if (!id) return [url]; // regular image URL: use as-is
+      return [
+        'https://lh3.googleusercontent.com/d/' + id,
+        'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000',
+        'https://drive.google.com/uc?export=view&id=' + id
+      ];
+    }
+
+    function setPortrait(img, raw) {
+      const placeholder = document.getElementById('portrait-placeholder');
+      const candidates = portraitCandidates(raw);
+      let i = 0;
+
+      const showPlaceholder = () => {
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        if (placeholder) placeholder.style.display = 'block';
+      };
+
+      if (!candidates.length) { showPlaceholder(); return; }
+
+      img.onload = () => {
+        img.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+      };
+      img.onerror = () => {
+        i++;
+        if (i < candidates.length) img.src = candidates[i];
+        else showPlaceholder();
+      };
+      img.src = candidates[0];
+    }
+
+    function applySheetData(data) {
+      if (!data) return;
+
+      // a) Populate Stats_HTML fields (supports repeated data-field elements like hp_mod)
+      Object.entries(data.fields || {}).forEach(([key, val]) => {
+        const selector = `[name="${key}"], #${CSS.escape(key)}, [data-field="${key}"]`;
+        const elements = document.querySelectorAll(selector);
+
+        elements.forEach(el => {
+          if (el.tagName === 'IMG') {
+            setPortrait(el, val);
+          } else if (el.type === 'checkbox') {
+            el.checked = ['true', '1', 'yes', '☑'].includes(String(val).toLowerCase().trim());
+          } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
+            el.value = val;
+          } else {
+            el.textContent = val; // Populates repeated <span data-field="hp_mod"> elements
+          }
+        });
+      });
+
+      // b) Populate Skills & Spells table (minimum 30 rows to fill Page 3)
+      const skillsBody = document.getElementById('skills-body');
+      if (skillsBody) {
+        const skills = Array.isArray(data.skills) ? data.skills : [];
+        const totalSkillRows = Math.max(30, skills.length);
+        let skillsHtml = '';
+
+        for (let i = 0; i < totalSkillRows; i++) {
+          const s = skills[i] || { name: '', rank: '', statMod: '', checkType: '', notes: '' };
+          skillsHtml += `
+            <tr>
+              <td><input type="text" value="${escapeHtml(s.name)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(s.rank)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(s.statMod)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(s.checkType)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(s.notes)}" readonly></td>
+            </tr>
+          `;
+        }
+        skillsBody.innerHTML = skillsHtml;
+      }
+
+      // c) Populate Inventory table (minimum 30 rows to fill Page 4)
+      const invBody = document.getElementById('inventory-body');
+      if (invBody) {
+        const inventory = Array.isArray(data.inventory) ? data.inventory : [];
+        const totalInvRows = Math.max(30, inventory.length);
+        let invHtml = '';
+
+        for (let i = 0; i < totalInvRows; i++) {
+          const item = inventory[i] || { item: '', qty: '', notes: '' };
+          invHtml += `
+            <tr>
+              <td><input type="text" value="${escapeHtml(item.item)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(item.qty)}" readonly></td>
+              <td><input type="text" value="${escapeHtml(item.notes)}" readonly></td>
+            </tr>
+          `;
+        }
+        invBody.innerHTML = invHtml;
+      }
+
+      // d) Lock all inputs to read-only EXCEPT HP checkboxes (which save back to Stats_HTML)
+      const hpKeyRegex = /^(pet_|mount_)?hp_\d+$/;
+
+      document.querySelectorAll('input, textarea, select').forEach(el => {
+        const key = el.getAttribute('data-field') || el.name || el.id;
+
+        if (el.type === 'checkbox' && hpKeyRegex.test(key)) {
+          el.disabled = false;
+
+          // Bind change listener once so toggling saves directly to Stats_HTML
+          if (!el.dataset.syncBound) {
+            el.dataset.syncBound = 'true';
+            el.addEventListener('change', () => {
+              const checked = el.checked;
+              setStatus('Saving ' + key + '...', 'saving');
+
+              if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                  .withSuccessHandler(res => {
+                    if (res && res.success) {
+                      setStatus('Saved', 'ok');
+                    } else {
+                      el.checked = !checked;
+                      setStatus((res && res.error) ? res.error : 'Save failed', 'err');
+                    }
+                  })
+                  .withFailureHandler(err => {
+                    el.checked = !checked;
+                    setStatus('Save error: ' + (err.message || err), 'err');
+                  })
+                  .updateField(key, checked);
+              }
+            });
+          }
+        } else if (el.type === 'checkbox' || el.tagName === 'SELECT') {
+          el.disabled = true;
+        } else {
+          el.readOnly = true;
+        }
+      });
+
+      setStatus('Synced', 'ok');
+    }
+
+    function refreshFromSheet() {
+      setStatus('Loading...', 'saving');
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(applySheetData)
+          .withFailureHandler(err => {
+            setStatus('Load error: ' + (err.message || err), 'err');
+          })
+          .getSheetData();
+      } else {
+        // Local preview fallback (renders 30 blank rows cleanly)
+        applySheetData({ fields: {}, skills: [], inventory: [] });
+        setStatus('Preview Mode', '');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshFromSheet();
+    });
+  </script>
+</body>
+</html>
