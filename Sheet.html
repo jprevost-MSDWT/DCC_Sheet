@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Sheet.html | v2.4 -->
+<!-- Sheet.html | v2.5 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -312,9 +312,10 @@
       cursor: pointer;
     }
 
-    /* Synced checkboxes (the only fields that save back to the sheet) get a light
-       green fill so they stand out. Custom-drawn because browsers can't tint the
-       inside of a native checkbox. Behavior is unchanged. */
+    /* HP checkboxes are custom-drawn because browsers can't tint the inside of a
+       native checkbox. Whether a field syncs is decided by the Sync column on the
+       sheet; the page adds the "synced" class to those fields (see the .synced
+       rule below), which gives them the light green fill. */
     .hp-box input[type="checkbox"],
     .mini-hp-box input[type="checkbox"] {
       -webkit-appearance: none;
@@ -326,7 +327,7 @@
       margin: 2px 0;
       border: 1.5px solid #111;
       border-radius: 2px;
-      background: #E6FFE6;
+      background: #fff;
       cursor: pointer;
     }
 
@@ -347,6 +348,16 @@
     .mini-hp-box input[type="checkbox"]:focus-visible {
       outline: 2px solid #3b82f6;
       outline-offset: 1px;
+    }
+
+    /* Fields whose Sync flag is on (they save back to the sheet) get a light green
+       fill so players can tell which boxes they can change. Same green as the
+       highlighting on the Stats_HTML tab. */
+    input[type="text"].synced,
+    textarea.synced,
+    .hp-box input[type="checkbox"].synced,
+    .mini-hp-box input[type="checkbox"].synced {
+      background: #E6FFE6;
     }
 
     .hp-mod-val {
@@ -1285,6 +1296,75 @@
       img.src = candidates[0];
     }
 
+    // Keys the sheet's Sync column (Stats_HTML column C) switches on. Rebuilt from
+    // the sheet on every load/refresh, so which fields sync is never hard-coded here.
+    const SYNC_STATE = { keys: new Set() };
+
+    /**
+     * Reads a field's current value the way it is saved to the sheet.
+     * @param {HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement} el The field.
+     * @return {boolean|string} true/false for a checkbox, otherwise the text.
+     */
+    function fieldValue(el) {
+      return el.type === 'checkbox' ? el.checked : el.value;
+    }
+
+    /**
+     * Remembers the value the sheet is known to hold, so a failed save can be undone.
+     * @param {HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement} el The field.
+     * @return {void}
+     */
+    function rememberSaved(el) {
+      el.dataset.saved = String(fieldValue(el));
+    }
+
+    /**
+     * Puts a field back to the value the sheet is known to hold.
+     * @param {HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement} el The field.
+     * @return {void}
+     */
+    function restoreSaved(el) {
+      if (el.type === 'checkbox') {
+        el.checked = el.dataset.saved === 'true';
+      } else {
+        el.value = el.dataset.saved === undefined ? '' : el.dataset.saved;
+      }
+    }
+
+    /**
+     * Saves one synced field to the sheet and shows the result in the status pill.
+     * If the save fails, the field goes back to the last value the sheet held.
+     * @param {HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement} el The changed field.
+     * @param {string} key The field's key in Stats_HTML.
+     * @return {void}
+     */
+    function saveField(el, key) {
+      if (!(typeof google !== 'undefined' && google.script && google.script.run)) {
+        restoreSaved(el);
+        setStatus('Preview Mode: not saved', 'err');
+        return;
+      }
+
+      const value = fieldValue(el);
+      setStatus('Saving ' + key + '...', 'saving');
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success) {
+            el.dataset.saved = String(value);
+            setStatus('Saved', 'ok');
+          } else {
+            restoreSaved(el);
+            setStatus((res && res.error) ? res.error : 'Save failed', 'err');
+          }
+        })
+        .withFailureHandler(err => {
+          restoreSaved(el);
+          setStatus('Save error: ' + (err.message || err), 'err');
+        })
+        .updateField(key, value);
+    }
+
     function applySheetData(data) {
       if (!data) return;
 
@@ -1298,8 +1378,10 @@
             setPortrait(el, val);
           } else if (el.type === 'checkbox') {
             el.checked = ['true', '1', 'yes', '☑'].includes(String(val).toLowerCase().trim());
+            rememberSaved(el);
           } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
             el.value = val;
+            rememberSaved(el);
           } else {
             el.textContent = val; // Populates repeated <span data-field="hp_mod"> elements
           }
@@ -1348,44 +1430,35 @@
         invBody.innerHTML = invHtml;
       }
 
-      // d) Lock all inputs to read-only EXCEPT HP checkboxes (which save back to Stats_HTML)
-      const hpKeyRegex = /^(pet_|mount_)?hp_\d+$/;
+      // d) Lock every field EXCEPT the ones the sheet's Sync column switches on.
+      //    Synced fields (checkboxes, numbers, text) save back to Stats_HTML when changed.
+      SYNC_STATE.keys = new Set(Array.isArray(data.syncKeys) ? data.syncKeys : []);
 
       document.querySelectorAll('input, textarea, select').forEach(el => {
         const key = el.getAttribute('data-field') || el.name || el.id;
+        const isSynced = Boolean(key) && SYNC_STATE.keys.has(key);
 
-        if (el.type === 'checkbox' && hpKeyRegex.test(key)) {
-          el.disabled = false;
+        el.classList.toggle('synced', isSynced);
 
-          // Bind change listener once so toggling saves directly to Stats_HTML
-          if (!el.dataset.syncBound) {
-            el.dataset.syncBound = 'true';
-            el.addEventListener('change', () => {
-              const checked = el.checked;
-              setStatus('Saving ' + key + '...', 'saving');
-
-              if (typeof google !== 'undefined' && google.script && google.script.run) {
-                google.script.run
-                  .withSuccessHandler(res => {
-                    if (res && res.success) {
-                      setStatus('Saved', 'ok');
-                    } else {
-                      el.checked = !checked;
-                      setStatus((res && res.error) ? res.error : 'Save failed', 'err');
-                    }
-                  })
-                  .withFailureHandler(err => {
-                    el.checked = !checked;
-                    setStatus('Save error: ' + (err.message || err), 'err');
-                  })
-                  .updateField(key, checked);
-              }
-            });
-          }
-        } else if (el.type === 'checkbox' || el.tagName === 'SELECT') {
-          el.disabled = true;
+        if (el.type === 'checkbox' || el.tagName === 'SELECT') {
+          el.disabled = !isSynced;
         } else {
-          el.readOnly = true;
+          el.readOnly = !isSynced;
+        }
+
+        // Bind the change listener once; it re-checks the current flag every time.
+        // Checkboxes save the moment they are toggled; text and number fields save
+        // when you click away or press Enter (not on every keystroke).
+        if (isSynced && !el.dataset.syncBound) {
+          el.dataset.syncBound = 'true';
+          el.addEventListener('change', () => {
+            if (!SYNC_STATE.keys.has(key)) { // flag was switched off since the last refresh
+              restoreSaved(el);
+              setStatus('Sync is off for ' + key, 'err');
+              return;
+            }
+            saveField(el, key);
+          });
         }
       });
 
@@ -1414,3 +1487,4 @@
   </script>
 </body>
 </html>
+<!-- EOF: Sheet.html -->

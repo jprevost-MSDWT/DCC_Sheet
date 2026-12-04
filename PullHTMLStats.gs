@@ -1,25 +1,40 @@
+// PullHTMLStats.gs 1.02
 
-// PullHTMLStats.gs 1.01
-
-
-
+/**
+ * Utility: scans Sheet.html for every field it uses and writes a ready-to-copy
+ * table to "HTML_Keys_Check". Columns A-E match Stats_HTML (Field, Value, Sync,
+ * Description, Notes) so they can be pasted straight in; column F (Input Type)
+ * is reference only. Anything already typed into Stats_HTML for a field (value,
+ * formula, Sync, Description, Notes) is carried over, so re-running never wipes it.
+ * A Description with nothing typed yet starts as a suggestion built from the
+ * HTML (aria-label / placeholder / title / alt, or the field name).
+ * Run manually from the Apps Script toolbar whenever you update Sheet.html.
+ *
+ * @return {void}
+ */
 function extractKeysFromSheetHtml() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const html = HtmlService.createHtmlOutputFromFile('Sheet').getContent();
 
-  // 1. Read any existing values/formulas from Stats_HTML so nothing gets lost
-  const existingValues = {};
-  const statsSheet = ss.getSheetByName('Stats_HTML');
+  // 1. Read what is already in Stats_HTML (value or formula, Sync, Description,
+  //    Notes) so nothing typed there gets lost
+  const existing = {};
+  const statsSheet = ss.getSheetByName(CONFIG.STATS_SHEET);
   if (statsSheet && statsSheet.getLastRow() > 1) {
     const numRows = statsSheet.getLastRow() - 1;
-    const keysCol = statsSheet.getRange(2, 1, numRows, 1).getValues();
-    const valsCol = statsSheet.getRange(2, 2, numRows, 1).getValues();
-    const formulasCol = statsSheet.getRange(2, 2, numRows, 1).getFormulas();
+    const numCols = Math.min(CONFIG.COL.NOTES, statsSheet.getMaxColumns());
+    const cells = statsSheet.getRange(2, 1, numRows, numCols).getValues();
+    const formulasCol = statsSheet.getRange(2, CONFIG.COL.VALUE, numRows, 1).getFormulas();
 
     for (let i = 0; i < numRows; i++) {
-      const k = String(keysCol[i][0]).trim();
+      const k = String(cells[i][CONFIG.COL.KEY - 1]).trim();
       if (k) {
-        existingValues[k] = formulasCol[i][0] || valsCol[i][0];
+        existing[k] = {
+          value: formulasCol[i][0] || cells[i][CONFIG.COL.VALUE - 1],
+          sync: cells[i][CONFIG.COL.SYNC - 1],
+          description: cells[i][CONFIG.COL.DESCRIPTION - 1],
+          notes: cells[i][CONFIG.COL.NOTES - 1]
+        };
       }
     }
   }
@@ -68,15 +83,23 @@ function extractKeysFromSheetHtml() {
     else if (inputType === 'checkbox') fieldType = 'Checkbox (TRUE/FALSE)';
     else if (inputType === 'number') fieldType = 'Number';
 
-    // Pull existing value/formula if present, otherwise set a sensible default
+    const old = existing[key] || {};
+
+    // Value: keep what is in the sheet, otherwise set a sensible default
     let value = '';
-    if (Object.prototype.hasOwnProperty.call(existingValues, key)) {
-      value = existingValues[key];
+    if (old.value !== undefined) {
+      value = old.value;
     } else if (inputType === 'checkbox') {
       value = false;
     }
 
-    // Build a readable description from aria-label/placeholder/title/alt or key name
+    // Sync: keep what is in the sheet; new or blank fields start switched off
+    const sync = (old.sync === undefined || old.sync === '') ? false : old.sync;
+
+    // Notes: keep what is in the sheet
+    const notes = old.notes === undefined ? '' : old.notes;
+
+    // Build a readable suggestion from aria-label/placeholder/title/alt or key name
     let hint =
       getAttr(attrs, 'aria-label') ||
       getAttr(attrs, 'placeholder') ||
@@ -89,25 +112,73 @@ function extractKeysFromSheetHtml() {
       hint += ' URL';
     }
 
-    rows.push([key, value, fieldType, hint]);
+    // Description: keep what is typed in the sheet, otherwise start from the suggestion
+    const oldDescription = old.description === undefined ? '' : String(old.description).trim();
+    const description = oldDescription ? old.description : hint;
+
+    rows.push([key, value, sync, description, notes, fieldType]);
   }
 
   // 3. Output the full table to HTML_Keys_Check
   let outSheet = ss.getSheetByName('HTML_Keys_Check') || ss.insertSheet('HTML_Keys_Check');
   outSheet.clear();
 
-  const headers = [['Field', 'Value', 'Input Type', 'Description']];
-  outSheet.getRange(1, 1, 1, 4).setValues(headers)
+  const headers = [['Field', 'Value', 'Sync', 'Description', 'Notes', 'Input Type']];
+  outSheet.getRange(1, 1, 1, headers[0].length).setValues(headers)
     .setFontWeight('bold')
     .setBackground('#2C3E50')
     .setFontColor('#FFFFFF');
 
   if (rows.length > 0) {
-    outSheet.getRange(2, 1, rows.length, 4).setValues(rows);
+    outSheet.getRange(2, 1, rows.length, headers[0].length).setValues(rows);
     outSheet.getRange(2, 1, rows.length, 1).setFontFamily('Consolas');
     outSheet.getRange(2, 2, rows.length, 1).setBackground('#FFFDF5');
   }
 
   outSheet.setFrozenRows(1);
-  outSheet.autoResizeColumns(1, 4);
+  outSheet.autoResizeColumns(1, headers[0].length);
 }
+
+/**
+ * Utility: colors the Field and Value cells on Stats_HTML green whenever the
+ * row's Sync flag (column C) is on, so you can see at a glance which fields
+ * sync with the HTML page. It is one conditional-format rule, so the color
+ * follows the flag by itself; nothing needs re-running when a flag changes.
+ * Safe to run more than once: it replaces only its own rule and leaves any
+ * other formatting rules on the tab alone.
+ * Run manually from the Apps Script toolbar (once is enough).
+ *
+ * @return {void}
+ */
+function applySyncHighlighting() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const statsSheet = ss.getSheetByName(CONFIG.STATS_SHEET);
+  if (!statsSheet) throw new Error(CONFIG.STATS_SHEET + ' tab not found');
+
+  // Same test as isSyncOn_(): TRUE, Yes or Y in any capitals
+  const syncCol = '$' + String.fromCharCode(64 + CONFIG.COL.SYNC) + '2';
+  const syncText = 'LOWER(TRIM(' + syncCol + '&""))';
+  const formula = '=OR(' + syncText + '="true",' + syncText + '="yes",' + syncText + '="y")';
+
+  // Color the Field and Value cells, from row 2 (row 1 is headers) to the bottom
+  const range = statsSheet.getRange(2, CONFIG.COL.KEY, Math.max(statsSheet.getMaxRows() - 1, 1), CONFIG.COL.VALUE);
+
+  const rule = SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied(formula)
+    .setBackground(CONFIG.SYNC_COLOR)
+    .setRanges([range])
+    .build();
+
+  // Drop an earlier copy of this same rule, keep every other rule
+  const kept = statsSheet.getConditionalFormatRules().filter(existingRule => {
+    const condition = existingRule.getBooleanCondition();
+    return !(condition &&
+      condition.getCriteriaType() === SpreadsheetApp.BooleanCriteria.CUSTOM_FORMULA &&
+      condition.getCriteriaValues()[0] === formula);
+  });
+
+  kept.push(rule);
+  statsSheet.setConditionalFormatRules(kept);
+}
+
+// EOF: PullHTMLStats.gs
